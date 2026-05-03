@@ -1,0 +1,14 @@
+eureka:
+  client:
+    enabled: false
+    fetch-registry: false
+    register-with-eureka: false
+
+spring:
+  cloud:
+    discovery:
+      simple:
+        instances:
+          customer-service:
+            - uri: "http://customer-service:8080"
+              service-id: customer-service
