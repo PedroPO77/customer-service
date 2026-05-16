@@ -17,7 +17,10 @@ Abrir o **Docker Desktop** e confirmar que o Kubernetes está ativo (ícone verd
 Abrir um terminal na pasta do projeto e correr:
 
 ```bash
-cd customer-service
+cd api-gateway
+docker build -t grupo1/api-gateway:latest .
+
+cd ../customer-service
 docker build -t grupo1/customer-service:latest .
 
 cd ../vet-service
@@ -46,6 +49,7 @@ grupo1/customer-service   latest   ...
 ```bash
 cd ../k8s
 kubectl apply -f jaeger.yaml
+kubectl apply -f api-gateway.yaml
 kubectl apply -f customer-service.yaml
 kubectl apply -f vet-service.yaml
 kubectl apply -f visit-service.yaml
@@ -71,22 +75,27 @@ visit-service-xxx                   1/1     Running
 
 Abrir **4 terminais separados** e correr um comando em cada:
 
-**Terminal 1:**
+**Terminal 1 (API Gateway):**
 ```bash
-kubectl port-forward svc/customer-service 8080:8080
+kubectl port-forward svc/api-gateway 8000:8000
 ```
 
 **Terminal 2:**
 ```bash
-kubectl port-forward svc/vet-service 8081:8081
+kubectl port-forward svc/customer-service 8080:8080
 ```
 
 **Terminal 3:**
 ```bash
+kubectl port-forward svc/vet-service 8081:8081
+```
+
+**Terminal 4:**
+```bash
 kubectl port-forward svc/visit-service 8082:8082
 ```
 
-**Terminal 4 (Jaeger UI):**
+**Terminal 5 (Jaeger UI):**
 ```bash
 kubectl port-forward svc/jaeger 16686:16686
 ```
@@ -95,23 +104,23 @@ kubectl port-forward svc/jaeger 16686:16686
 
 ## Passo 4 — Gerar tráfego
 
-Abrir um **5º terminal** e correr os seguintes comandos:
+Abrir um **6º terminal** e correr os seguintes comandos:
 
 **Criar um dono:**
 ```bash
-curl -s -X POST http://localhost:8080/owners \
+curl -s -X POST http://localhost:8000/owners \
   -H "Content-Type: application/json" \
   -d '{"firstName":"Maria","lastName":"Santos","address":"Rua B","city":"Porto","telephone":"912345678"}' | echo
 ```
 
 **Listar veterinários:**
 ```bash
-curl -s http://localhost:8081/vets | echo
+curl -s http://localhost:8000/vets | echo
 ```
 
 **Criar uma visita** *(este é o mais importante — envolve 2 serviços)*:
 ```bash
-curl -s -X POST http://localhost:8082/visits \
+curl -s -X POST http://localhost:8000/visits \
   -H "Content-Type: application/json" \
   -d '{"petId":1,"date":"2026-05-10","description":"Consulta de rotina"}' | echo
 ```
@@ -141,7 +150,7 @@ Mostrar o que acontece quando o `customer-service` cai:
 kubectl scale deployment customer-service --replicas=0
 
 # Tentar criar uma visita — deve retornar erro controlado, não um crash
-curl -s -X POST http://localhost:8082/visits \
+curl -s -X POST http://localhost:8000/visits \
   -H "Content-Type: application/json" \
   -d '{"petId":1,"date":"2026-05-10","description":"Teste"}' | echo
 

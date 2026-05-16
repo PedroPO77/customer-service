@@ -1,0 +1,48 @@
+server:
+  port: 8000
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      routes:
+        - id: customer-service
+          uri: lb://customer-service
+          predicates:
+            - Path=/api/owners/**, /api/pets/**, /api/petTypes/**, /api/internal/**
+        - id: vet-service
+          uri: lb://vet-service
+          predicates:
+            - Path=/api/vets/**, /api/specialties/**
+        - id: visit-service
+          uri: lb://visit-service
+          predicates:
+            - Path=/api/visits/**
+    discovery:
+      simple:
+        instances:
+          customer-service:
+            - uri: "http://localhost:8080"
+          vet-service:
+            - uri: "http://localhost:8081"
+          visit-service:
+            - uri: "http://localhost:8082"
+
+eureka:
+  client:
+    fetch-registry: false
+    register-with-eureka: false
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+
+logging:
+  level:
+    org.springframework.cloud.gateway: INFO
+    org.springframework.samples.petclinic: DEBUG
